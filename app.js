@@ -191,7 +191,7 @@ function cornerFlakes(t, alpha, textZone = 0) {
 
 
 /* ======================= START SCREEN (before the tap) ======================= */
-// burgundy paper, three baubles on gold strings, bells in the corner, a couple of drifting leaves
+// burgundy paper, three baubles on gold strings, a couple of drifting leaves
 function drawStartScene(ts) {
   drawPaper('paper-burgundy', 1);
   bloom(540, 420, 900, '255,196,140', 0.24 * eio(prog(ts, 0.2, 2.6)), 'screen');
@@ -204,10 +204,6 @@ function drawStartScene(ts) {
     const tau = ts - t0, capY = lerp(-w * 1.5, cap, eback(p));
     hangBauble(n, x, capY, w, amp * Math.sin(2 * Math.PI * tau / per + ph) * eio(prog(tau, 0.6, 2)) + 3.5 * Math.exp(-tau * 0.8) * Math.sin(tau * 2.2), 1);
   }
-  // bells: a gentle shake every few seconds
-  const ba = eio(prog(ts, 1.4, 2.2)), sh = ts < 2.6 ? -1 : (ts - 2.6) % 7;
-  const bdeg = -10 + (sh >= 0 ? 8 * Math.exp(-sh * 3.2) * Math.sin(sh * 2 * Math.PI * 4.2) : 0);
-  sprite('bells', lerp(120, 178, ba), lerp(70, 116, ba), 190, bdeg, ba, 0.5, 0.12);
 }
 
 /* ======================= AFTER THE TAP ======================= */
