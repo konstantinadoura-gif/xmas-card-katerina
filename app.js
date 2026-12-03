@@ -320,7 +320,8 @@ const ready = (async () => {
   buildLayers(); buildCard();
 })();
 
-function clock() { return (useAudio && !music.paused && !music.ended) ? music.currentTime : (performance.now() - t0) / 1000; }
+// while the music is in use the card follows it, so pausing the music also pauses the animation
+function clock() { return (useAudio && !music.ended) ? music.currentTime : (performance.now() - t0) / 1000; }
 function tick() {
   const now = performance.now() / 1000, ts = now - bootT;
   if (!main) frame(false, 0, ts);
@@ -362,4 +363,11 @@ openBtn.addEventListener('click', () => { openBtn.classList.add('gone'); play();
 replay.addEventListener('click', play);
 mute.addEventListener('click', () => { music.muted = !music.muted; mute.textContent = music.muted ? '×' : '♪'; });
 music.addEventListener('ended', () => { useAudio = false; t0 = performance.now() - music.duration * 1000; });
+// stop the music when the visitor leaves the page (other tab/app, phone locked); resume when they come back
+let pausedByHide = false;
+function onHide() { if (main && useAudio && !music.paused && !music.ended) { music.pause(); pausedByHide = true; } }
+function onShow() { if (pausedByHide) { pausedByHide = false; music.play().catch(() => {}); } }
+document.addEventListener('visibilitychange', () => document.hidden ? onHide() : onShow());
+window.addEventListener('pagehide', onHide);
+window.addEventListener('pageshow', () => { if (!document.hidden) onShow(); });
 ['wheel', 'touchstart'].forEach(ev => scroller.addEventListener(ev, () => { userScrolled = true; }, { passive: true }));
