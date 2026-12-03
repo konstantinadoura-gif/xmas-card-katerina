@@ -30,7 +30,7 @@ const NAMES = ['paper-burgundy', 'paper-ivory', 'bauble-burgundy', 'bauble-gold'
 const I = {};
 
 function loadImg(n) {
-  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `img/${n}.webp`; I[n] = im; });
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im)); im.onerror = rej; im.src = `img/${n}.webp`; I[n] = im; });
 }
 function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
 
@@ -140,7 +140,24 @@ function groupPoint(G, nx, ny, dx, dy, rotDeg) {
 }
 
 /* ======================= DECOR HELPERS ======================= */
-function drawPaper(name, alpha) { if (alpha <= 0) return; ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(I[name], -100, 0, 1280, 1920); ctx.restore(); }
+const PAPER = {};
+function bakePaper(name, glow) {
+  const c = mk(W, H), g = c.getContext('2d');
+  g.drawImage(I[name], -100, 0, 1280, 1920);
+  if (glow) { const gr = g.createRadialGradient(glow[0], glow[1], 0, glow[0], glow[1], glow[2]);
+    gr.addColorStop(0, `rgba(${glow[3]},${glow[4]})`); gr.addColorStop(0.45, `rgba(${glow[3]},${glow[4] * 0.55})`); gr.addColorStop(1, `rgba(${glow[3]},0)`);
+    g.globalCompositeOperation = glow[5]; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  // static paper grain
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.07;
+  for (let y = 0; y < H; y += 256) for (let x = 0; x < W; x += 256) g.drawImage(grain, x, y);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  // soft vignette
+  const vg = g.createRadialGradient(W / 2, H * 0.46, H * 0.32, W / 2, H * 0.5, H * 0.78);
+  vg.addColorStop(0, 'rgba(20,4,8,0)'); vg.addColorStop(1, 'rgba(20,4,8,0.34)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  PAPER[name] = c;
+}
+function drawPaper(name, alpha) { if (alpha <= 0) return; ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(PAPER[name], 0, 0); ctx.restore(); }
 function sprite(name, x, y, w, rotDeg = 0, alpha = 1, px = 0.5, py = 0.5, shadow = 0) {
   if (alpha <= 0) return; const im = I[name], h = w * im.height / im.width;
   ctx.save(); ctx.globalAlpha *= alpha;
@@ -194,7 +211,6 @@ function cornerFlakes(t, alpha, textZone = 0) {
 // burgundy paper, three baubles on gold strings, a couple of drifting leaves
 function drawStartScene(ts) {
   drawPaper('paper-burgundy', 1);
-  bloom(540, 420, 900, '255,196,140', 0.24 * eio(prog(ts, 0.2, 2.6)), 'screen');
   cornerFlakes(ts, 1);
   const la = (ts - 1) % 11, pa = la / 9; if (ts > 1 && pa < 1) sprite('leaf', lerp(-170, 360, pa) + 28 * Math.sin(ts * 1.3), lerp(240, 2120, pa), 140, -30 + pa * 150, 0.9);
   const lb = (ts - 4.5) % 11, pb = lb / 7.5; if (ts > 4.5 && pb < 1) sprite('leaf', lerp(1250, 740, pb) + 22 * Math.sin(ts * 1.7 + 1), lerp(700, 2120, pb), 108, 205 - pb * 130, 0.9);
@@ -215,7 +231,6 @@ function drawMain(t, ts) {
   if (ivA < 1) drawStartScene(ts);
   drawPaper('paper-ivory', ivA);
   bloom(540, 960, lerp(300, 1400, eio(prog(t, 0, 0.9))), '255,240,208', 0.7 * kf(t, [[0, 0], [0.4, 1], [1.1, 0]]));
-  bloom(540, 700, 1000, '255,226,180', 0.18 * ivA, 'soft-light');
 
   // the slide: Santas move up out of view while the card rises over the background
   const slide = eio(prog(t, TL.slideA, TL.slideB));
@@ -226,13 +241,13 @@ function drawMain(t, ts) {
   // champagne coupe + reclining Santa (left)
   const cp = eout(prog(t, 0.8, 1.6));
   const cRot = -8 * (1 - eio(prog(t, 0.8, 1.9))) + 4 * toast, cDx = -560 * (1 - cp), cDy = 520 * (1 - cp);
-  renderCoupe(-34 * Math.sin(Math.PI * prog(t, 1.4, 1.9)), kf(t, [[1.6, 0], [1.825, 12], [2.05, -8], [2.275, 12], [2.5, 0]]));
+  if (t >= 0.75) renderCoupe(-34 * Math.sin(Math.PI * prog(t, 1.4, 1.9)), kf(t, [[1.6, 0], [1.825, 12], [2.05, -8], [2.275, 12], [2.5, 0]]));
   // cranberry goblet + peeking Santa (right)
   const gp = eout(prog(t, 2.5, 3.2));
   const gRot = 8 * (1 - eio(prog(t, 2.5, 3.3))) - 4 * toast, gDx = 560 * (1 - gp), gDy = 520 * (1 - gp);
   const rise = t < 3.75 ? kf(t, [[3.2, 660], [3.75, 340]]) : t < 4.12 ? kf(t, [[3.82, 340], [3.96, -30], [4.12, 0]], eout) : kf(t, [[6.6, 0], [7.2, 70]]);
   if (t >= 2.4) renderGoblet(rise, kf(t, [[4.1, 0], [4.5, -6], [5.7, -6], [6.15, 0]]));
-  placeGroup(coupeG, CP, cDx, cDy, cRot, 1);
+  if (t >= 0.75) placeGroup(coupeG, CP, cDx, cDy, cRot, 1);
   if (t >= 2.4) placeGroup(gobG, GB, gDx, gDy, gRot, 1);
   // clink sparkle between the rims
   const sp = kf(t, [[5.32, 0], [5.42, 1], [5.95, 0]]);
@@ -244,13 +259,7 @@ function drawMain(t, ts) {
 }
 
 function finish(t) {
-  ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.07;
-  const r = rng(Math.floor(t * 12) + 3), ox = -Math.floor(r() * 256), oy = -Math.floor(r() * 256);
-  for (let y = oy; y < H; y += 256) for (let x = ox; x < W; x += 256) ctx.drawImage(grain, x, y);
-  ctx.restore();
-  const vg = ctx.createRadialGradient(W / 2, H * 0.46, H * 0.32, W / 2, H * 0.5, H * 0.78);
-  vg.addColorStop(0, 'rgba(20,4,8,0)'); vg.addColorStop(1, 'rgba(20,4,8,0.34)');
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  /* grain and vignette are baked into the papers (see bakePaper) */
 }
 
 function frame(main, t, ts) {
@@ -312,23 +321,42 @@ function buildCard() {
 /* ======================= BOOT & PLAYBACK ======================= */
 const music = document.getElementById('music'), openBtn = document.getElementById('open');
 const replay = document.getElementById('replay'), mute = document.getElementById('mute');
-let scrollPos = 0, scrollVel = 0, bootT = 0, main = false, t0 = 0, tapTs = 0, useAudio = false, userScrolled = false, shown = 0;
+let pausedByHide = false, scrollPos = 0, scrollVel = 0, bootT = 0, main = false, tapTs = 0, useAudio = false, userScrolled = false, shown = 0;
 
 const ready = (async () => {
   await Promise.all(NAMES.map(loadImg));
   try { await Promise.all([document.fonts.load('italic 300 40px "Noto Serif Display"', 'Καλά'), document.fonts.load('300 20px "Commissioner"', 'Αυτά'), document.fonts.load('40px "Mynerve"', 'Κατερίνα')]); } catch (e) {}
   buildLayers(); buildCard();
+  bakePaper('paper-burgundy', [540, 420, 900, '255,196,140', 0.24, 'screen']);
+  bakePaper('paper-ivory', [540, 700, 1000, '255,226,180', 0.18, 'soft-light']);
+  // warm-up: draw every scene once before the visitor taps, so nothing is decoded mid-animation
+  for (const t of [0.3, 1.2, 2.0, 2.8, 3.9, 5.4, 8.0]) frame(true, t, 3);
+  frame(false, 0, 3);
 })();
 
-// while the music is in use the card follows it, so pausing the music also pauses the animation
-function clock() { return (useAudio && !music.ended) ? music.currentTime : (performance.now() - t0) / 1000; }
+// Smooth master clock: advances with the screen's frame time and only gently leans toward the
+// music's time (never jumps backwards), so a slow audio start can't make the animation stall.
+let mainT = 0, lastNow = 0;
+function advanceClock(now) {
+  const dt = Math.min(0.1, Math.max(0, now - (lastNow || now))); lastNow = now;
+  if (pausedByHide) return;
+  let rate = 1;
+  if (useAudio && !music.paused && !music.ended) {
+    const err = music.currentTime - mainT;
+    if (err > 1.5) mainT = music.currentTime;            // far behind (e.g. long stall): catch up
+    else rate = 1 + Math.max(-0.12, Math.min(0.12, err * 0.6));
+  }
+  mainT += dt * rate;
+}
 function tick() {
   const now = performance.now() / 1000, ts = now - bootT;
   if (!main) frame(false, 0, ts);
   else {
-    const t = clock();
+    advanceClock(now);
+    const t = mainT;
     frame(true, t, tapTs + t);
-    cardEl.style.transform = `translateY(${(1 - eout(prog(t, TL.slideA + 0.15, TL.slideB + 0.35))) * 120}%)`;
+    const ty = `translateY(${((1 - eout(prog(t, TL.slideA + 0.15, TL.slideB + 0.35))) * 120).toFixed(2)}%)`;
+    if (ty !== tick.ty) { cardEl.style.transform = ty; tick.ty = ty; }
     if (DIVIDER && t >= DIVIDER._t) DIVIDER.classList.add('on');
     while (shown < WORDS.length && WORDS[shown].t <= t) WORDS[shown++].el.classList.add('on');
     // keep the newest words in view
@@ -352,19 +380,18 @@ ready.then(() => { bootT = performance.now() / 1000; requestAnimationFrame(tick)
 async function play() {
   await ready;
   WORDS.forEach(w => w.el.classList.remove('on')); DIVIDER.classList.remove('on'); shown = 0;
-  scroller.scrollTop = 0; scrollPos = 0; scrollVel = 0; scroller.classList.remove('live'); userScrolled = false; document.getElementById('snow').classList.remove('on');
+  tick.ty = ''; scroller.scrollTop = 0; scrollPos = 0; scrollVel = 0; scroller.classList.remove('live'); userScrolled = false; document.getElementById('snow').classList.remove('on');
   tapTs = performance.now() / 1000 - bootT; main = true;
-  music.currentTime = 0; t0 = performance.now();
+  mainT = 0; lastNow = performance.now() / 1000; pausedByHide = false;
+  music.currentTime = 0;
   try { await music.play(); useAudio = true; } catch (e) { useAudio = false; }
-  music.onplaying = () => { t0 = performance.now() - music.currentTime * 1000; };
   mute.classList.add('on'); replay.classList.add('on');
 }
 openBtn.addEventListener('click', () => { openBtn.classList.add('gone'); play(); });
 replay.addEventListener('click', play);
 mute.addEventListener('click', () => { music.muted = !music.muted; mute.textContent = music.muted ? '×' : '♪'; });
-music.addEventListener('ended', () => { useAudio = false; t0 = performance.now() - music.duration * 1000; });
+music.addEventListener('ended', () => { useAudio = false; });
 // stop the music when the visitor leaves the page (other tab/app, phone locked); resume when they come back
-let pausedByHide = false;
 function onHide() { if (main && useAudio && !music.paused && !music.ended) { music.pause(); pausedByHide = true; } }
 function onShow() { if (pausedByHide) { pausedByHide = false; music.play().catch(() => {}); } }
 document.addEventListener('visibilitychange', () => document.hidden ? onHide() : onShow());
