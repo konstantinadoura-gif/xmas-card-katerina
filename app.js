@@ -267,7 +267,7 @@ function frame(main, t, ts) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (main) drawMain(t, ts); else drawStartScene(ts);
   finish(main ? t : ts);
-  if (!main) { const blk = 1 - eio(prog(ts, 0, 1.2)); if (blk > 0) { ctx.fillStyle = `rgba(0,0,0,${blk})`; ctx.fillRect(0, 0, W, H); } }
+  if (!main) { const blk = 1 - eio(prog(ts, 0, 1.2)); if (blk > 0) { ctx.fillStyle = `rgba(58,10,19,${blk})`; ctx.fillRect(0, 0, W, H); } }
 }
 
 /* ======================= THE CARD (DOM, word by word) ======================= */
@@ -375,13 +375,13 @@ function tick() {
   }
   requestAnimationFrame(tick);
 }
-ready.then(() => { bootT = performance.now() / 1000; requestAnimationFrame(tick); });
+ready.then(() => { bootT = performance.now() / 1000; document.querySelector('.frame').classList.add('ready'); requestAnimationFrame(tick); });
 
 async function play() {
   await ready;
   WORDS.forEach(w => w.el.classList.remove('on')); DIVIDER.classList.remove('on'); shown = 0;
   tick.ty = ''; scroller.scrollTop = 0; scrollPos = 0; scrollVel = 0; scroller.classList.remove('live'); userScrolled = false; document.getElementById('snow').classList.remove('on');
-  tapTs = performance.now() / 1000 - bootT; main = true;
+  tapTs = performance.now() / 1000 - bootT; main = true; document.querySelector('.frame').classList.add('opened');
   mainT = 0; lastNow = performance.now() / 1000; pausedByHide = false;
   music.currentTime = 0;
   try { await music.play(); useAudio = true; } catch (e) { useAudio = false; }
