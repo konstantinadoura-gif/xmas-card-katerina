@@ -11,7 +11,7 @@ const CONFIG = {
     'Για τη νέα χρονιά, σας εύχομαι υγεία, λίγη περισσότερη ηρεμία και ανθρώπους με τους οποίους μπορείτε να είστε ο εαυτός σας, ακόμα και στις δύσκολες μέρες. Κι όταν κάποιος σας κάνει καλό, να του το λέτε. Μπορεί να είναι η πρώτη φορά που μαθαίνει πόσο πολύ σήμαινε για εσάς κάτι που έκανε τόσο απλά.',
   ],
   closing: 'Καλά Χριστούγεννα και καλή χρονιά, με όλη μου την αγάπη.',
-  signature: 'Η Κατερίνα σας',
+  signature: 'Your Name',
 };
 
 /* ======================= COLOURS & FONTS ======================= */
@@ -325,7 +325,7 @@ let pausedByHide = false, scrollPos = 0, scrollVel = 0, bootT = 0, main = false,
 
 const ready = (async () => {
   await Promise.all(NAMES.map(loadImg));
-  try { await Promise.all([document.fonts.load('italic 300 40px "Noto Serif Display"', 'Καλά'), document.fonts.load('300 20px "Commissioner"', 'Αυτά'), document.fonts.load('40px "Mynerve"', 'Κατερίνα')]); } catch (e) {}
+  try { await Promise.all([document.fonts.load('italic 300 40px "Noto Serif Display"', 'Καλά'), document.fonts.load('300 20px "Commissioner"', 'Αυτά'), document.fonts.load('40px "Mynerve"', 'Your Name')]); } catch (e) {}
   buildLayers(); buildCard();
   bakePaper('paper-burgundy', [540, 420, 900, '255,196,140', 0.24, 'screen']);
   bakePaper('paper-ivory', [540, 700, 1000, '255,226,180', 0.18, 'soft-light']);
